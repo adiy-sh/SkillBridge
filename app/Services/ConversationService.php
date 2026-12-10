@@ -27,20 +27,18 @@ class ConversationService
             403
         );
 
+        
         $type = $data['context_type'] ?? 'project';
         $contextId = $data['context_id'] ?? $project->id;
+
         if ($type === 'project') {
             abort_unless((int) $contextId === $project->id, 404);
         } else {
-            // shortcut: other contexts require their module models and view policies before they can be used.
-            $model = ['task' => 'App\\Models\\Task', 'proposal' => 'App\\Models\\Proposal', 'review' => 'App\\Models\\Review'][$type];
-            if (! class_exists($model)) {
-                throw ValidationException::withMessages(['context_type' => 'This conversation context is not available yet.']);
-            }
-            $context = $model::where('project_id', $project->id)->findOrFail($contextId);
-            Gate::forUser($sender)->authorize('view', $context);
-            Gate::forUser($recipient)->authorize('view', $context);
+            throw ValidationException::withMessages([
+                'context_type' => 'This conversation context is not available yet.',
+            ]);
         }
+
 
         return DB::transaction(function () use ($sender, $recipient, $project, $type, $contextId, $data) {
             $ids = [$sender->id, $recipient->id];
