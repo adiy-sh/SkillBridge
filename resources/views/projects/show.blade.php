@@ -37,7 +37,7 @@
             <div>
                 <span class="inline-block px-3 py-1 rounded-full text-sm font-medium
                     {{ $project->status === 'open' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600' }}">
-                    {{ ucfirst($project->status) }}
+                    Status: {{ ucfirst($project->status) }}
                 </span>
             </div>
 
@@ -116,7 +116,7 @@
                    class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">{{ auth()->id() === $project->client_id ? 'Contact a freelancer' : 'Message client' }}</a>
             </div>
 
-            {{-- Milestones link (Walid's module) --}}
+            {{-- Milestones link (MY_Walid's module) --}}
             <div class="bg-white shadow rounded-lg p-6 flex items-center justify-between">
                 <div>
                     <h3 class="font-semibold text-gray-700">Milestones</h3>
@@ -139,6 +139,32 @@
                     Manage Escrow
                 </a>
             </div>
+	    {{-- Proposals link (Walid's module, F6) --}}
+            @auth
+                @if(auth()->user()->isClient() && $project->client_id === auth()->id())
+                    <div class="bg-white shadow rounded-lg p-6 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-semibold text-gray-700">Proposals</h3>
+                            <p class="text-sm text-gray-500">{{ $project->proposals()->count() }} proposal(s) received</p>
+                        </div>
+                        <a href="{{ route('projects.proposals.index', $project) }}"
+                           class="px-4 py-2 bg-gray-800 text-white text-sm rounded-md hover:bg-gray-700">
+                            View Proposals
+                        </a>
+                    </div>
+                @elseif(auth()->user()->isFreelancer() && $project->status === 'open')
+                    <div class="bg-white shadow rounded-lg p-6 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-semibold text-gray-700">Interested in this project?</h3>
+                            <p class="text-sm text-gray-500">Send your bid, deadline and cover note to the client.</p>
+                        </div>
+                        <a href="{{ route('projects.proposals.create', $project) }}"
+                           class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">
+                            Submit / View My Proposal
+                        </a>
+                    </div>
+                @endif
+            @endauth
 
         </div>
     </div>

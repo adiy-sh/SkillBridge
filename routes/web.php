@@ -128,4 +128,19 @@ Route::middleware('auth')->group(function () {
         ->name('saved-searches.toggle');
 });
 
+
+
+// F6: Proposals and negotiation (Member 2)
+Route::middleware('auth')->group(function () {
+    Route::get('projects/{project}/proposals', [\App\Http\Controllers\ProposalController::class, 'index'])->name('projects.proposals.index');
+    Route::get('projects/{project}/proposals/create', [\App\Http\Controllers\ProposalController::class, 'create'])->name('projects.proposals.create');
+    Route::post('projects/{project}/proposals', [\App\Http\Controllers\ProposalController::class, 'store'])->name('projects.proposals.store');
+
+    Route::get('proposals/{proposal}', [\App\Http\Controllers\ProposalController::class, 'show'])->name('proposals.show');
+    Route::get('proposals/{proposal}/edit', [\App\Http\Controllers\ProposalController::class, 'edit'])->name('proposals.edit');
+    Route::put('proposals/{proposal}', [\App\Http\Controllers\ProposalController::class, 'update'])->name('proposals.update');
+    Route::post('proposals/{proposal}/counter', [\App\Http\Controllers\ProposalController::class, 'counter'])->name('proposals.counter');
+    Route::patch('proposals/{proposal}/status', [\App\Http\Controllers\ProposalController::class, 'transition'])->name('proposals.transition');
+});
+
 require __DIR__.'/auth.php';

@@ -39,6 +39,11 @@ class Project extends Model
         return $this->hasMany(Milestone::class);
     }
 
+    public function proposals()
+    {
+        return $this->hasMany(Proposal::class);
+    }
+
     public function escrowLedgers(): HasMany
     {
         return $this->hasMany(EscrowLedger::class);
