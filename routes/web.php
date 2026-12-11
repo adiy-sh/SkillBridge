@@ -143,4 +143,17 @@ Route::middleware('auth')->group(function () {
     Route::patch('proposals/{proposal}/status', [\App\Http\Controllers\ProposalController::class, 'transition'])->name('proposals.transition');
 });
 
+
+
+// F8: Task assignment and progress tracking (Member 2)
+Route::middleware('auth')->group(function () {
+    Route::get('milestones/{milestone}/tasks', [\App\Http\Controllers\TaskController::class, 'index'])->name('milestones.tasks.index');
+    Route::get('milestones/{milestone}/tasks/create', [\App\Http\Controllers\TaskController::class, 'create'])->name('milestones.tasks.create');
+    Route::post('milestones/{milestone}/tasks', [\App\Http\Controllers\TaskController::class, 'store'])->name('milestones.tasks.store');
+
+    Route::get('tasks/{task}/edit', [\App\Http\Controllers\TaskController::class, 'edit'])->name('tasks.edit');
+    Route::put('tasks/{task}', [\App\Http\Controllers\TaskController::class, 'update'])->name('tasks.update');
+    Route::delete('tasks/{task}', [\App\Http\Controllers\TaskController::class, 'destroy'])->name('tasks.destroy');
+});
+
 require __DIR__.'/auth.php';

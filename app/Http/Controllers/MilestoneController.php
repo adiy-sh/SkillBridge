@@ -13,7 +13,7 @@ class MilestoneController extends Controller
     public function index(Project $project)
     {
         $this->authorize('view', $project);
-        $milestones = $project->milestones()->with('dependencies')->orderBy('position')->orderBy('due_date')->get();
+        $milestones = $project->milestones()->with(['dependencies', 'tasks'])->orderBy('position')->orderBy('due_date')->get();
 
         $service = new ProgressService;
         $projectProgress = $service->projectProgress($project);
