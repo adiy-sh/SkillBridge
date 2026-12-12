@@ -1,4 +1,3 @@
-{{-- FEATURE: SHARED-BASE | Roles, skills, projects, profiles | OWNER: Adiyat Shaik --}}
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between">

@@ -7,9 +7,6 @@ use App\Models\Project;
 use App\Services\MatchingService;
 use Illuminate\View\View;
 
-/**
- * FEATURE: F1 | Skill-based freelancer matching | OWNER: Adiyat Shaik
- */
 class MatchingController extends Controller
 {
     public function __construct(private readonly MatchingService $matchingService)

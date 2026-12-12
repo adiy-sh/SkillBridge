@@ -1,4 +1,3 @@
-{{-- FEATURE: F3 | Portfolio and evidence management | OWNER: Adiyat Shaik --}}
 {{-- Portfolio item card. Props: $item (PortfolioItem), $editable (bool, default false) --}}
 @php $editable = $editable ?? false; @endphp
 

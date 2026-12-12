@@ -5,15 +5,14 @@ namespace Tests\Feature;
 use App\Models\NotificationPreference;
 use App\Models\Project;
 use App\Models\SavedSearch;
+use App\Models\SavedSearchAlert;
 use App\Models\User;
 use App\Services\NotificationService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
 
-/**
- * FEATURE: F5 | Saved searches and opportunity alerts | OWNER: Adiyat Shaik
- */
 class SavedSearchTest extends TestCase
 {
     use RefreshDatabase;
@@ -279,5 +278,219 @@ class SavedSearchTest extends TestCase
         $this->actingAs($client)->get(route('projects.index'))
             ->assertOk()
             ->assertDontSee('Save this search');
+    }
+
+    public function test_posting_matching_open_project_triggers_instant_notification(): void
+    {
+        $client     = User::factory()->create(['role' => 'client']);
+        $freelancer = User::factory()->create(['role' => 'freelancer']);
+
+        $search = SavedSearch::create([
+            'user_id'   => $freelancer->id,
+            'name'      => 'Remote Web Dev',
+            'criteria'  => ['category' => 'web_development', 'work_arrangement' => 'remote'],
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($client)->post(route('projects.store'), [
+            'title'            => 'Instant Laravel App',
+            'category'         => 'web_development',
+            'work_arrangement' => 'remote',
+            'budget'           => 25000,
+        ])->assertRedirect();
+
+        $project = Project::where('title', 'Instant Laravel App')->firstOrFail();
+
+        $this->assertSame(1, $freelancer->notifications()->count());
+        $notification = $freelancer->notifications()->first();
+        $this->assertSame('saved_searches', $notification->type);
+        $this->assertStringContainsString('Instant Laravel App', $notification->data['title']);
+        $this->assertSame(route('projects.show', $project, false), $notification->data['url']);
+        $this->assertDatabaseHas('saved_search_alerts', [
+            'saved_search_id' => $search->id,
+            'project_id'      => $project->id,
+        ]);
+    }
+
+    public function test_posting_non_matching_or_for_inactive_search_sends_no_instant_notification(): void
+    {
+        $client     = User::factory()->create(['role' => 'client']);
+        $freelancer = User::factory()->create(['role' => 'freelancer']);
+
+        SavedSearch::create([
+            'user_id'   => $freelancer->id,
+            'name'      => 'Active Design Search',
+            'criteria'  => ['category' => 'design'],
+            'is_active' => true,
+        ]);
+
+        SavedSearch::create([
+            'user_id'   => $freelancer->id,
+            'name'      => 'Paused Web Search',
+            'criteria'  => ['category' => 'web_development'],
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($client)->post(route('projects.store'), [
+            'title'    => 'Backend API',
+            'category' => 'web_development',
+        ])->assertRedirect();
+
+        $this->assertSame(0, $freelancer->notifications()->count());
+        $this->assertDatabaseCount('saved_search_alerts', 0);
+    }
+
+    public function test_instant_alert_respects_saved_searches_preference_off(): void
+    {
+        $client     = User::factory()->create(['role' => 'client']);
+        $freelancer = User::factory()->create(['role' => 'freelancer']);
+
+        $freelancer->notificationPreference()->create([
+            'messages'         => true,
+            'proposals'        => true,
+            'task_assignments' => true,
+            'review_requests'  => true,
+            'deadlines'        => true,
+            'verification'     => true,
+            'saved_searches'   => false,
+        ]);
+
+        SavedSearch::create([
+            'user_id'   => $freelancer->id,
+            'name'      => 'Web Dev',
+            'criteria'  => ['category' => 'web_development'],
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($client)->post(route('projects.store'), [
+            'title'    => 'Muted Alert Project',
+            'category' => 'web_development',
+        ])->assertRedirect();
+
+        $this->assertSame(0, $freelancer->notifications()->count());
+    }
+
+    public function test_posting_project_succeeds_even_if_notification_service_throws(): void
+    {
+        $client     = User::factory()->create(['role' => 'client']);
+        $freelancer = User::factory()->create(['role' => 'freelancer']);
+
+        SavedSearch::create([
+            'user_id'   => $freelancer->id,
+            'name'      => 'Any Web',
+            'criteria'  => ['category' => 'web_development'],
+            'is_active' => true,
+        ]);
+
+        $mock = Mockery::mock(NotificationService::class);
+        $mock->shouldReceive('send')->once()->andThrow(new \RuntimeException('Notification outage'));
+        $this->app->instance(NotificationService::class, $mock);
+
+        $this->actingAs($client)->post(route('projects.store'), [
+            'title'    => 'Resilient Project',
+            'category' => 'web_development',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('projects', ['title' => 'Resilient Project']);
+    }
+
+    public function test_scheduled_command_skips_already_instantly_alerted_project_but_alerts_new_ones(): void
+    {
+        $client     = User::factory()->create(['role' => 'client']);
+        $freelancer = User::factory()->create(['role' => 'freelancer']);
+
+        SavedSearch::create([
+            'user_id'         => $freelancer->id,
+            'name'            => 'Web Dev',
+            'criteria'        => ['category' => 'web_development'],
+            'is_active'       => true,
+            'last_checked_at' => now()->subHour(),
+        ]);
+
+        // 1. Post via controller -> triggers instant alert
+        $this->actingAs($client)->post(route('projects.store'), [
+            'title'    => 'Instant Project',
+            'category' => 'web_development',
+        ])->assertRedirect();
+
+        $this->assertSame(1, $freelancer->notifications()->count());
+
+        // 2. Run scheduled command -> sends 0 for the already-alerted project
+        $this->artisan('saved-searches:send-alerts')->assertExitCode(0);
+        $this->assertSame(1, $freelancer->notifications()->count());
+
+        // 3. A different new matching project created directly -> scheduled command alerts
+        $this->travel(2)->seconds();
+        Project::create([
+            'client_id' => $client->id,
+            'title'     => 'Scheduled Project',
+            'category'  => 'web_development',
+            'status'    => 'open',
+        ]);
+
+        $this->artisan('saved-searches:send-alerts')->assertExitCode(0);
+        $this->assertSame(2, $freelancer->notifications()->count());
+    }
+
+    public function test_two_matching_searches_by_same_user_each_get_their_own_instant_alert(): void
+    {
+        $client     = User::factory()->create(['role' => 'client']);
+        $freelancer = User::factory()->create(['role' => 'freelancer']);
+
+        SavedSearch::create([
+            'user_id'   => $freelancer->id,
+            'name'      => 'Web Dev Search',
+            'criteria'  => ['category' => 'web_development'],
+            'is_active' => true,
+        ]);
+
+        SavedSearch::create([
+            'user_id'   => $freelancer->id,
+            'name'      => 'Remote Work Search',
+            'criteria'  => ['work_arrangement' => 'remote'],
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($client)->post(route('projects.store'), [
+            'title'            => 'Dual Match Project',
+            'category'         => 'web_development',
+            'work_arrangement' => 'remote',
+        ])->assertRedirect();
+
+        $this->assertSame(2, $freelancer->notifications()->count());
+        $this->assertDatabaseCount('saved_search_alerts', 2);
+    }
+
+    public function test_saved_search_alerts_unique_index_blocks_duplicates(): void
+    {
+        $client     = User::factory()->create(['role' => 'client']);
+        $freelancer = User::factory()->create(['role' => 'freelancer']);
+
+        $search = SavedSearch::create([
+            'user_id'   => $freelancer->id,
+            'name'      => 'Unique Check',
+            'criteria'  => [],
+            'is_active' => true,
+        ]);
+
+        $project = Project::create([
+            'client_id' => $client->id,
+            'title'     => 'Unique Test Project',
+            'status'    => 'open',
+        ]);
+
+        SavedSearchAlert::create([
+            'saved_search_id' => $search->id,
+            'project_id'      => $project->id,
+            'created_at'      => now(),
+        ]);
+
+        $this->expectException(QueryException::class);
+
+        SavedSearchAlert::create([
+            'saved_search_id' => $search->id,
+            'project_id'      => $project->id,
+            'created_at'      => now(),
+        ]);
     }
 }

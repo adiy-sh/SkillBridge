@@ -1,5 +1,4 @@
 <?php
-// FEATURE: SHARED-BASE | Roles, skills, projects, profiles | OWNER: Adiyat Shaik
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;

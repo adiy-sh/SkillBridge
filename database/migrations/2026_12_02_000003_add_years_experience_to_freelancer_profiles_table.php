@@ -1,5 +1,4 @@
 <?php
-// FEATURE: F1 | Skill-based freelancer matching | OWNER: Adiyat Shaik
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;

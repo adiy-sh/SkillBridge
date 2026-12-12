@@ -7,9 +7,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/**
- * FEATURE: SHARED-BASE | Roles, skills, projects, profiles | OWNER: Adiyat Shaik
- */
 class FreelancerPublicProfileController extends Controller
 {
     /**

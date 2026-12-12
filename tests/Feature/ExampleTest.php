@@ -6,9 +6,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * FEATURE: LANDING-PAGE (not counted) | OWNER: Adiyat Shaik
- */
 class ExampleTest extends TestCase
 {
     use RefreshDatabase;

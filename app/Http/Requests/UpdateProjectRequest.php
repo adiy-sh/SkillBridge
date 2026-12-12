@@ -5,9 +5,6 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/**
- * FEATURE: SHARED-BASE | Roles, skills, projects, profiles | OWNER: Adiyat Shaik
- */
 class UpdateProjectRequest extends FormRequest
 {
     public function authorize(): bool

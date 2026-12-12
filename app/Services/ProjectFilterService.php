@@ -5,9 +5,6 @@ namespace App\Services;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Builder;
 
-/**
- * FEATURE: F4 | Advanced project discovery | OWNER: Adiyat Shaik
- */
 class ProjectFilterService
 {
     /**

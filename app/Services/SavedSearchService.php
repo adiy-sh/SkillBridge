@@ -2,11 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\Project;
 use App\Models\SavedSearch;
+use App\Models\SavedSearchAlert;
 
-/**
- * FEATURE: F5 | Saved searches and opportunity alerts | OWNER: Adiyat Shaik
- */
 class SavedSearchService
 {
     public function __construct(
@@ -67,6 +66,66 @@ class SavedSearchService
     }
 
     /**
+     * Instantly evaluate all active saved searches against a newly posted open project.
+     * Records a saved_search_alerts row before sending so instant and scheduled paths
+     * can never alert twice for the same (saved_search, project) pair.
+     */
+    public function alertForProject(Project $project): int
+    {
+        if ($project->status !== 'open') {
+            return 0;
+        }
+
+        $sentCount = 0;
+
+        SavedSearch::with('user')
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->each(function (SavedSearch $search) use ($project, &$sentCount): void {
+                if (! $search->user || ! $search->user->isFreelancer() || $search->user_id === $project->client_id) {
+                    return;
+                }
+
+                $matches = $this->filterService
+                    ->query($search->criteria ?? [])
+                    ->whereKey($project->id)
+                    ->exists();
+
+                if (! $matches) {
+                    return;
+                }
+
+                $alreadyAlerted = SavedSearchAlert::where('saved_search_id', $search->id)
+                    ->where('project_id', $project->id)
+                    ->exists();
+
+                if ($alreadyAlerted) {
+                    return;
+                }
+
+                SavedSearchAlert::create([
+                    'saved_search_id' => $search->id,
+                    'project_id'      => $project->id,
+                    'created_at'      => now(),
+                ]);
+
+                $notification = $this->notificationService->send(
+                    $search->user,
+                    'saved_searches',
+                    "New project matching \"{$search->name}\": {$project->title}",
+                    route('projects.show', $project, absolute: false),
+                    "saved-search:{$search->id}:project:{$project->id}",
+                );
+
+                if ($notification !== null) {
+                    $sentCount++;
+                }
+            });
+
+        return $sentCount;
+    }
+
+    /**
      * Evaluate all active saved searches for newly published matching projects
      * and send at most one notification per saved search per run.
      */
@@ -89,11 +148,25 @@ class SavedSearchService
 
                 $matches = $this->filterService
                     ->query($criteria)
+                    ->where('client_id', '!=', $search->user_id)
                     ->where('created_at', '>', $since)
                     ->where('created_at', '<=', $runStartedAt)
+                    ->whereNotIn(
+                        'projects.id',
+                        SavedSearchAlert::where('saved_search_id', $search->id)->select('project_id')
+                    )
                     ->get();
 
                 if ($matches->isNotEmpty()) {
+                    $now = now();
+                    foreach ($matches as $project) {
+                        SavedSearchAlert::create([
+                            'saved_search_id' => $search->id,
+                            'project_id'      => $project->id,
+                            'created_at'      => $now,
+                        ]);
+                    }
+
                     $count = $matches->count();
                     $title = $count === 1
                         ? "New project matching \"{$search->name}\": {$matches->first()->title}"

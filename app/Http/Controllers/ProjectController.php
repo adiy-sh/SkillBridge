@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\ProjectPosted;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
 use App\Models\Project;
@@ -10,9 +11,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/**
- * FEATURE: SHARED-BASE | Roles, skills, projects, profiles | OWNER: Adiyat Shaik
- */
 class ProjectController extends Controller
 {
     /**
@@ -50,6 +48,11 @@ class ProjectController extends Controller
 
         $this->syncSkills($project, $request);
 
+        $project->refresh();
+        if ($project->status === 'open') {
+            ProjectPosted::dispatch($project);
+        }
+
         return redirect()->route('projects.show', $project)
                          ->with('success', 'Project posted successfully.');
     }
@@ -86,6 +89,11 @@ class ProjectController extends Controller
         $project->update($request->safe()->except(['skills', 'min_proficiency']));
 
         $this->syncSkills($project, $request);
+
+        $project->refresh();
+        if ($project->status === 'open') {
+            ProjectPosted::dispatch($project);
+        }
 
         return redirect()->route('projects.show', $project)
                          ->with('success', 'Project updated.');

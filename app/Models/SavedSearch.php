@@ -4,10 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * FEATURE: F5 | Saved searches and opportunity alerts | OWNER: Adiyat Shaik
- */
 class SavedSearch extends Model
 {
     public const MAX_PER_USER = 10;
@@ -32,5 +30,10 @@ class SavedSearch extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function alerts(): HasMany
+    {
+        return $this->hasMany(SavedSearchAlert::class);
     }
 }

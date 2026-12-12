@@ -1,5 +1,4 @@
 <?php
-// FEATURE: F3 | Portfolio and evidence management | OWNER: Adiyat Shaik
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;

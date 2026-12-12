@@ -1,4 +1,3 @@
-{{-- FEATURE: F3 | Portfolio and evidence management | OWNER: Adiyat Shaik --}}
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between">

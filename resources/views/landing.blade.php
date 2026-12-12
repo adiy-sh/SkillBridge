@@ -1,4 +1,3 @@
-{{-- FEATURE: LANDING-PAGE (not counted) | OWNER: Adiyat Shaik --}}
 <x-landing-layout title="SkillBridge — Hire for skills, not guesswork">
     {{-- Top Bar --}}
     <header class="w-full border-b border-landing-border/90 bg-landing-bg/80 backdrop-blur-sm">

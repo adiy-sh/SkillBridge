@@ -1,4 +1,3 @@
-{{-- FEATURE: LANDING-PAGE (not counted) | OWNER: Adiyat Shaik --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>

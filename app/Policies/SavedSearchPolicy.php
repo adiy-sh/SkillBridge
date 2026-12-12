@@ -5,9 +5,6 @@ namespace App\Policies;
 use App\Models\SavedSearch;
 use App\Models\User;
 
-/**
- * FEATURE: F5 | Saved searches and opportunity alerts | OWNER: Adiyat Shaik
- */
 class SavedSearchPolicy
 {
     /**

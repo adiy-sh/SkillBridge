@@ -6,9 +6,6 @@ use App\Models\SkillEndorsement;
 use App\Models\User;
 use App\Models\UserSkill;
 
-/**
- * FEATURE: F3 | Portfolio and evidence management | OWNER: Adiyat Shaik
- */
 class SkillEndorsementPolicy
 {
     /**
