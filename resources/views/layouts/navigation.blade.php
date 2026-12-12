@@ -43,6 +43,9 @@
                             <x-nav-link :href="route('saved-searches.index')" :active="request()->routeIs('saved-searches.*')">
                                 {{ __('Saved Searches') }}
                             </x-nav-link>
+                            <x-nav-link :href="route('recommendations.index')" :active="request()->routeIs('recommendations.*')">
+                                {{ __('Recommended') }}
+                            </x-nav-link>
                         @endif
                     @endauth
                 </div>
@@ -152,6 +155,9 @@
                     </x-responsive-nav-link>
                     <x-responsive-nav-link :href="route('saved-searches.index')" :active="request()->routeIs('saved-searches.*')">
                         {{ __('Saved Searches') }}
+                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('recommendations.index')" :active="request()->routeIs('recommendations.*')">
+                        {{ __('Recommended') }}
                     </x-responsive-nav-link>
                 @endif
             @endauth

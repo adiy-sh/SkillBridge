@@ -5,9 +5,6 @@ namespace App\View\Components;
 use Illuminate\View\Component;
 use Illuminate\View\View;
 
-/**
- * FEATURE: LANDING-PAGE (not counted) | Landing page | OWNER: Adiyat Shaik
- */
 class LandingLayout extends Component
 {
     /**

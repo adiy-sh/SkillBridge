@@ -7,11 +7,11 @@ use App\Models\User;
 use App\Models\VerificationRequest;
 use Illuminate\Support\Collection;
 
-/**
- * FEATURE: F1 | Skill-based freelancer matching | OWNER: Adiyat Shaik
- */
 class MatchingService
 {
+    public function __construct(private readonly ScoringHelper $scoringHelper)
+    {
+    }
     /**
      * Rank freelancers for a project using weighted scoring (0–100).
      *
@@ -154,20 +154,10 @@ class MatchingService
      */
     private function scoreSkills(User $freelancer, Collection $requiredSkills): float
     {
-        $bySkillId = $freelancer->userSkills->keyBy('skill_id');
-        $sum       = 0.0;
-
-        foreach ($requiredSkills as $skillId => $skill) {
-            $userSkill = $bySkillId->get($skillId);
-            if (! $userSkill) {
-                continue;
-            }
-            $target = (int) ($skill->pivot->min_proficiency ?? 3);
-            $target = max(1, $target);
-            $sum += min(1.0, $userSkill->proficiency / $target);
-        }
-
-        return $sum / $requiredSkills->count();
+        return $this->scoringHelper->skillOverlap(
+            $requiredSkills,
+            $freelancer->userSkills->keyBy('skill_id')
+        )['ratio'];
     }
 
     /**
@@ -175,14 +165,7 @@ class MatchingService
      */
     private function scoreExperience(int $yearsExperience, ?string $experienceLevel): float
     {
-        $targetYears = match ($experienceLevel) {
-            'junior' => 1,
-            'mid'    => 3,
-            'senior' => 5,
-            default  => 2,
-        };
-
-        return min(1.0, $yearsExperience / $targetYears);
+        return $this->scoringHelper->experienceFit($yearsExperience, $experienceLevel);
     }
 
     /**

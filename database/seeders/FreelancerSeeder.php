@@ -1,10 +1,11 @@
 <?php
-// FEATURE: SHARED-BASE | Roles, skills, projects, profiles | OWNER: Adiyat Shaik
 
 namespace Database\Seeders;
 
 use App\Models\FreelancerProfile;
 use App\Models\PortfolioItem;
+use App\Models\Project;
+use App\Models\Proposal;
 use App\Models\SavedSearch;
 use App\Models\Skill;
 use App\Models\SkillEndorsement;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Models\UserSkill;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 
 class FreelancerSeeder extends Seeder
 {
@@ -165,6 +167,51 @@ class FreelancerSeeder extends Seeder
                 'last_checked_at' => now(),
             ]
         );
+
+        // ── Sample Past Proposals for F2 Recommendations Demo ─────────────────
+        if (Schema::hasTable('proposals')) {
+            try {
+                $webProject = Project::where('status', 'open')
+                    ->where('category', 'web_development')
+                    ->where('client_id', '!=', $f1->id)
+                    ->orderBy('id')
+                    ->first();
+
+                if ($webProject) {
+                    Proposal::firstOrCreate(
+                        ['project_id' => $webProject->id, 'freelancer_id' => $f1->id],
+                        [
+                            'bid_amount'    => $webProject->budget ?? 25000,
+                            'deadline'      => now()->addDays(14)->toDateString(),
+                            'cover_note'    => 'Experienced Laravel & Vue developer ready to deliver this project.',
+                            'status'        => 'submitted',
+                            'last_offer_by' => 'freelancer',
+                        ]
+                    );
+                }
+
+                $designProject = Project::where('status', 'open')
+                    ->where('category', 'design')
+                    ->where('client_id', '!=', $f2->id)
+                    ->orderBy('id')
+                    ->first();
+
+                if ($designProject) {
+                    Proposal::firstOrCreate(
+                        ['project_id' => $designProject->id, 'freelancer_id' => $f2->id],
+                        [
+                            'bid_amount'    => $designProject->budget ?? 35000,
+                            'deadline'      => now()->addDays(14)->toDateString(),
+                            'cover_note'    => 'UI/UX designer with Figma expertise — would love to collaborate.',
+                            'status'        => 'submitted',
+                            'last_offer_by' => 'freelancer',
+                        ]
+                    );
+                }
+            } catch (\Throwable) {
+                // Never abort seeding if Walid's proposals schema/rules change.
+            }
+        }
     }
 }
 

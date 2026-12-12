@@ -40,8 +40,8 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             SkillSeeder::class,
-            FreelancerSeeder::class,
             ProjectSeeder::class,
+            FreelancerSeeder::class,
         ]);
     }
 }

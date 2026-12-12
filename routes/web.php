@@ -12,6 +12,7 @@ use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectDiscoveryController;
+use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SkillEndorsementController;
 use App\Http\Controllers\VerificationController;
@@ -126,6 +127,10 @@ Route::middleware('auth')->group(function () {
         ->parameters(['saved-searches' => 'savedSearch']);
     Route::patch('/saved-searches/{savedSearch}/toggle', [SavedSearchController::class, 'toggle'])
         ->name('saved-searches.toggle');
+
+    // ── Project recommendations (freelancer) ──────────────────────────────────
+    Route::get('/recommendations', [RecommendationController::class, 'index'])
+        ->name('recommendations.index');
 });
 
 
