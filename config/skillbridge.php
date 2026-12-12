@@ -93,5 +93,16 @@ return [
         'preferences'  => 10,
     ],
 
+    /*
+    | Weighted scoring factors for F2 (Project recommendation engine). Sum = 100.
+    */
+    'recommendation_weights' => [
+        'skills'       => 45,
+        'category'     => 15,
+        'experience'   => 15,
+        'deadline'     => 10,
+        'interactions' => 15,
+    ],
+
 ];
 
